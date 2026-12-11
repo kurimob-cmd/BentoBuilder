@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Bento Builder — Pack Your Perfect Lunch Box | 弁当ビルダー</title>
+<meta name="description" content="Drag and drop 24 Japanese side dishes into a bento box, get a photogenic score, and share your creation. Free, no signup, in your browser.">
+<meta property="og:title" content="Bento Builder — Pack Your Perfect Lunch Box">
+<meta property="og:description" content="Drag and drop 24 Japanese side dishes into a bento box, get a photogenic score, and share your creation.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kurimob-cmd.github.io/BentoBuilder/">
+<meta name="twitter:card" content="summary">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Yuji+Syuku&family=Kaisei+Tokumin:wght@400;700&display=swap" rel="stylesheet">
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6eab04615e0d4e8c944a2d7a89e90d4f"}'></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:'Kaisei Tokumin',serif;background:linear-gradient(160deg,#fdf3e3,#f7e3c3 60%,#f2d5a7);color:#4a3220;min-height:100vh}
+header{text-align:center;padding:14px 8px 4px}
+h1{font-family:'Yuji Syuku',serif;font-size:34px;margin:0;color:#8a3b12;letter-spacing:2px}
+.sub{font-size:13px;color:#8a6a4a;margin-top:2px}
+main{max-width:760px;margin:0 auto;padding:8px 10px 20px}
+#stageWrap{position:relative;width:min(94vw,560px);margin:6px auto}
+canvas#stage{width:100%;display:block;border-radius:18px;box-shadow:0 10px 30px rgba(90,50,10,.35);touch-action:none;background:#7a4a21}
+.panel{background:rgba(255,252,245,.92);border:2px solid #e3c491;border-radius:14px;padding:10px;margin:10px auto;width:min(94vw,560px)}
+.panel h2{font-size:15px;margin:0 0 8px;color:#8a3b12}
+#palette{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.foodBtn{border:2px solid #e8d3ac;background:#fff;border-radius:10px;padding:4px 2px;cursor:pointer;font-family:inherit}
+.foodBtn:active{transform:scale(.94)}
+.foodBtn canvas{width:100%;display:block;pointer-events:none}
+.foodBtn span{font-size:9px;display:block;line-height:1.1;color:#6a4a2a;pointer-events:none}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+button.act,select{font-family:inherit;font-size:14px;padding:8px 12px;border-radius:10px;border:2px solid #c98d4b;background:#fff7e8;color:#6a3d12;cursor:pointer}
+button.act:active{transform:scale(.96)}
+button.primary{background:#c0392b;border-color:#922b21;color:#fff;font-weight:700}
+button:disabled{opacity:.4}
+#scoreBox{text-align:center;font-size:15px}
+#scoreNum{font-size:44px;font-weight:700;color:#c0392b;line-height:1}
+#scoreMsg{color:#8a6a4a;font-size:13px;margin-top:2px}
+.meter{height:10px;background:#eee0c8;border-radius:5px;overflow:hidden;margin:4px 0}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,#e67e22,#c0392b);width:0;transition:width .4s}
+.meterLbl{font-size:11px;color:#8a6a4a;display:flex;justify-content:space-between}
+#shareUrl{width:100%;font-size:11px;padding:6px;border:1px solid #d8bd8d;border-radius:8px;margin-top:6px}
+footer{text-align:center;font-size:12px;color:#8a6a4a;padding:10px 8px 26px;line-height:2}
+footer a{color:#a85b1e}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(80px);background:#4a3220;color:#fff;padding:10px 18px;border-radius:24px;font-size:14px;transition:transform .3s;z-index:9;pointer-events:none;max-width:92vw;text-align:center}
+#toast.show{transform:translateX(-50%) translateY(0)}
+.hint{font-size:12px;color:#8a6a4a;text-align:center;margin:4px 0}
+</style>
+</head>
+<body>
+<header>
+<h1>🍱 Bento Builder</h1>
+<div class="sub">Pack your perfect Japanese lunch box — drag, drop, score!</div>
+</header>
+<main>
+<div id="stageWrap"><canvas id="stage" width="720" height="720"></canvas></div>
+<div class="hint">Tap a food to add it · drag to move · tap to select, then rotate / resize</div>
+
+<div class="panel" id="scoreBox">
+<div id="scoreNum">–</div>
+<div id="scoreMsg">Add some food to get your photogenic score!</div>
+<div class="meterLbl"><span>🎨 Color balance</span><span id="mColorV"></span></div><div class="meter"><i id="mColor"></i></div>
+<div class="meterLbl"><span>🍱 Fullness</span><span id="mFillV"></span></div><div class="meter"><i id="mFill"></i></div>
+<div class="meterLbl"><span>⚖️ Layout balance</span><span id="mBalV"></span></div><div class="meter"><i id="mBal"></i></div>
+</div>
+
+<div class="panel">
+<h2>🍙 Rice &amp; furikake</h2>
+<div class="row">
+<select id="riceSel">
+<option value="white">White rice</option>
+<option value="brown">Brown rice</option>
+<option value="sekhan">Sekihan (red bean)</option>
+<option value="takikomi">Takikomi mixed</option>
+<option value="none">No rice</option>
+</select>
+<select id="furiSel">
+<option value="none">No furikake</option>
+<option value="nori">Nori sesame</option>
+<option value="ume">Ume shiso</option>
+<option value="salmon">Salmon flakes</option>
+<option value="egg">Egg furikake</option>
+</select>
+<select id="boxSel">
+<option value="wood">Wooden box</option>
+<option value="black">Black lacquer</option>
+<option value="red">Red lacquer</option>
+<option value="pink">Sakura pink</option>
+</select>
+</div>
+</div>
+
+<div class="panel">
+<h2>🥢 Side dishes — tap to add</h2>
+<div id="palette"></div>
+</div>
+
+<div class="panel">
+<h2>✏️ Selected item</h2>
+<div class="row">
+<button class="act" id="rotL">↺ Rotate</button>
+<button class="act" id="rotR">↻ Rotate</button>
+<button class="act" id="bigger">＋ Bigger</button>
+<button class="act" id="smaller">－ Smaller</button>
+<button class="act" id="dup">⧉ Copy</button>
+<button class="act" id="del">🗑 Delete</button>
+</div>
+</div>
+
+<div class="panel">
+<div class="row">
+<button class="act primary" id="finish">🎉 Finish &amp; score!</button>
+<button class="act" id="random">🎲 Random bento</button>
+<button class="act" id="clear">🧹 Clear</button>
+<button class="act" id="soundBtn">🔊 Sound ON</button>
+</div>
+<div class="row" style="margin-top:8px">
+<button class="act" id="savePng">📷 Save card PNG</button>
+<button class="act" id="copyUrl">🔗 Copy share link</button>
+<button class="act" id="shareX">𝕏 Share</button>
+</div>
+<input id="shareUrl" readonly placeholder="Your share link will appear here">
+</div>
+</main>
+<footer>
+<div>🍱 Bento Builder — free, no signup, everything runs in your browser.</div>
+<div>More Japanese mini-apps:
+<a href="https://kurimob-cmd.github.io/KamonMaker/">Kamon Maker</a> ·
+<a href="https://kurimob-cmd.github.io/WagaraMaker/">Wagara Maker</a> ·
+<a href="https://kurimob-cmd.github.io/WairoMaker/">Wairo Maker</a> ·
+<a href="https://kurimob-cmd.github.io/WaonMixer/">Waon Mixer</a> ·
+<a href="https://kurimob-cmd.github.io/OmamoriMaker/">Omamori Maker</a> ·
+<a href="https://kurimob-cmd.github.io/EkinameMaker/">Ekiname Maker</a> ·
+<a href="https://kurimob-cmd.github.io/DarumaMaker/">Daruma Maker</a> ·
+<a href="https://kurimob-cmd.github.io/ZenGarden/">Zen Garden</a> ·
+<a href="https://kurimob-cmd.github.io/KingyoSukui/">Kingyo Sukui</a> ·
+<a href="https://kurimob-cmd.github.io/TaiyakiClicker/">Taiyaki Clicker</a>
+</div>
+</footer>
+<div id="toast"></div>
+<script>
+"use strict";
+const SHARE_BASE=(/(^|\.)itch\.(io|zone)$/.test(location.hostname))?"https://kurimob-cmd.github.io/BentoBuilder/":location.origin+location.pathname;
+// ---------- foods ----------
+const FOODS=[
+{id:"karaage",name:"Karaage",jp:"唐揚げ",color:"brown",r:52},
+{id:"tamagoyaki",name:"Tamagoyaki",jp:"卵焼き",color:"yellow",r:50},
+{id:"wiener",name:"Wiener",jp:"ウインナー",color:"red",r:46},
+{id:"broccoli",name:"Broccoli",jp:"ブロッコリー",color:"green",r:48},
+{id:"tomato",name:"Mini tomato",jp:"ミニトマト",color:"red",r:40},
+{id:"onigiri",name:"Onigiri",jp:"おにぎり",color:"white",r:56},
+{id:"salmon",name:"Grilled salmon",jp:"焼き鮭",color:"orange",r:58},
+{id:"hamburg",name:"Hamburg steak",jp:"ハンバーグ",color:"brown",r:58},
+{id:"ebi",name:"Ebi fry",jp:"エビフライ",color:"orange",r:54},
+{id:"korokke",name:"Korokke",jp:"コロッケ",color:"brown",r:52},
+{id:"kinpira",name:"Kinpira gobo",jp:"きんぴら",color:"orange",r:48},
+{id:"hijiki",name:"Hijiki",jp:"ひじき",color:"black",r:48},
+{id:"spinach",name:"Spinach ohitashi",jp:"ほうれん草",color:"green",r:48},
+{id:"carrot",name:"Carrot flower",jp:"にんじん",color:"orange",r:42},
+{id:"edamame",name:"Edamame",jp:"枝豆",color:"green",r:46},
+{id:"corn",name:"Corn",jp:"コーン",color:"yellow",r:44},
+{id:"pumpkin",name:"Simmered pumpkin",jp:"かぼちゃ",color:"orange",r:50},
+{id:"meatball",name:"Meatballs",jp:"ミートボール",color:"brown",r:50},
+{id:"gyoza",name:"Gyoza",jp:"餃子",color:"white",r:52},
+{id:"shumai",name:"Shumai",jp:"シュウマイ",color:"white",r:48},
+{id:"takuan",name:"Takuan pickles",jp:"たくあん",color:"yellow",r:42},
+{id:"umeboshi",name:"Umeboshi",jp:"梅干し",color:"red",r:36},
+{id:"strawberry",name:"Strawberry",jp:"いちご",color:"red",r:42},
+{id:"orange",name:"Orange slice",jp:"みかん",color:"orange",r:48},
+];
+const FBY={};FOODS.forEach(f=>FBY[f.id]=f);
+// ---------- state ----------
+let items=[]; // {t,x,y,rot,s}
+let sel=-1, rice="white", furi="none", box="wood", soundOn=true, finished=false;
+// box geometry (canvas 720)
+const BOX={x:60,y:90,w:600,h:540};
+const RICE={x:84,y:114,w:252,h:492};
+const SIDE1={x:360,y:114,w:276,h:236};
+const SIDE2={x:360,y:374,w:276,h:232};
+const cv=document.getElementById("stage"),ctx=cv.getContext("2d");
+// seeded rand for rice grains
+function rng(seed){let s=seed;return()=>{s=(s*1103515245+12345)&0x7fffffff;return s/0x7fffffff}}
+// ---------- audio ----------
+let AC=null;
+function ac(){if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();return AC}
+function tone(f,t0,dur,type,vol,slide){if(!soundOn)return;const a=ac(),o=a.createOscillator(),g=a.createGain();o.type=type||"sine";o.frequency.setValueAtTime(f,a.currentTime+t0);if(slide)o.frequency.exponentialRampToValueAtTime(slide,a.currentTime+t0+dur);g.gain.setValueAtTime(0,a.currentTime+t0);g.gain.linearRampToValueAtTime(vol||.15,a.currentTime+t0+.012);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+t0+dur);o.connect(g).connect(a.destination);o.start(a.currentTime+t0);o.stop(a.currentTime+t0+dur+.05)}
+function sndPlace(){tone(520,0,.14,"sine",.18,180);tone(1040,.02,.08,"triangle",.06)}
+function sndPop(){tone(700,0,.09,"triangle",.12,1200)}
+function sndFanfare(){[523,659,784,1047,784,1047].forEach((f,i)=>{tone(f,i*.13,.32,"triangle",.16);tone(f/2,i*.13,.32,"sine",.08)})}
+// ---------- drawing helpers ----------
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function ell(c,x,y,rx,ry,fill){c.beginPath();c.ellipse(x,y,rx,ry,0,0,7);c.fillStyle=fill;c.fill()}
+function circ(c,x,y,r,fill){ell(c,x,y,r,r,fill)}
+function shadow(c,r){ell(c,4,r*.72,r*.85,r*.22,"rgba(60,30,5,.20)")}
+function gloss(c,x,y,r){ell(c,x,y,r,r*.45,"rgba(255,255,255,.35)")}
+const DRAW={
+karaage(c,r){shadow(c,r);[[0,0,.78],[-.45,.25,.55],[.45,.3,.58],[.1,-.45,.55]].forEach(([x,y,s])=>{circ(c,x*r,y*r,s*r,"#b06a28");circ(c,x*r-s*r*.25,y*r-s*r*.3,s*r*.55,"#c9833c")});const g=rng(7);for(let i=0;i<26;i++){circ(c,(g()-.5)*r*1.4,(g()-.5)*r*1.2,2.5,"#8a4f18")}gloss(c,-r*.3,-r*.45,r*.3)},
+tamagoyaki(c,r){shadow(c,r);for(let i=0;i<3;i++){const x=(i-1)*r*.62;rr(c,x-r*.34,-r*.62,r*.68,r*1.24,r*.2);c.fillStyle="#f6c945";c.fill();c.strokeStyle="#d99a1f";c.lineWidth=3;c.stroke();rr(c,x-r*.2,-r*.45,r*.4,r*.9,r*.15);c.strokeStyle="#e8ae2e";c.lineWidth=4;c.stroke()}gloss(c,-r*.5,-r*.4,r*.25)},
+wiener(c,r){shadow(c,r);[-.45,0,.45].forEach((x,i)=>{c.save();c.translate(x*r,0);c.rotate((i-1)*.25);rr(c,-r*.2,-r*.75,r*.4,r*1.5,r*.2);c.fillStyle="#c0392b";c.fill();for(let k=0;k<4;k++){c.beginPath();c.moveTo(0,r*.75);c.lineTo((k-1.5)*r*.13,r*.45);c.lineTo((k-1)*r*.13,r*.75);c.fillStyle="#a93226";c.fill()}ell(c,-r*.07,-r*.3,r*.06,r*.4,"rgba(255,255,255,.4)");c.restore()})},
+broccoli(c,r){shadow(c,r);rr(c,-r*.16,r*.05,r*.32,r*.65,r*.12);c.fillStyle="#a9c46b";c.fill();[[-.45,-.1,.5],[.45,-.1,.5],[0,-.5,.62],[-.25,-.35,.5],[.28,-.38,.48]].forEach(([x,y,s])=>circ(c,x*r,y*r,s*r,"#2e7d32"));const g=rng(3);for(let i=0;i<40;i++){const a=g()*7,d=g()*r*.75;circ(c,Math.cos(a)*d,-r*.25+Math.sin(a)*d*.7,3.5,g()>.5?"#43a047":"#1b5e20")}},
+tomato(c,r){shadow(c,r);[[-.42,.15],[.42,.15],[0,-.35]].forEach(([x,y])=>{circ(c,x*r,y*r,r*.52,"#d32f2f");gloss(c,x*r-r*.18,y*r-r*.2,r*.16);c.fillStyle="#2e7d32";for(let k=0;k<5;k++){const a=k/5*6.28;c.beginPath();c.moveTo(x*r,y*r-r*.48);c.lineTo(x*r+Math.cos(a)*r*.22,y*r-r*.48+Math.sin(a)*r*.12);c.lineTo(x*r+Math.cos(a+.6)*r*.1,y*r-r*.48+Math.sin(a+.6)*r*.06);c.fill()}})},
+onigiri(c,r){shadow(c,r);c.beginPath();c.moveTo(0,-r*.85);c.quadraticCurveTo(r*.85,r*.55,r*.55,r*.7);c.quadraticCurveTo(0,r*.9,-r*.55,r*.7);c.quadraticCurveTo(-r*.85,r*.55,0,-r*.85);c.fillStyle="#fffdf5";c.fill();c.strokeStyle="#e5d9bd";c.lineWidth=3;c.stroke();const g=rng(11);for(let i=0;i<30;i++)ell(c,(g()-.5)*r*1.1,(g()-.3)*r,r*.09,r*.045,"#f3ead2");rr(c,-r*.42,r*.18,r*.84,r*.62,6);c.fillStyle="#1d3325";c.fill();ell(c,-r*.2,r*.35,r*.1,r*.2,"rgba(255,255,255,.18)")},
+salmon(c,r){shadow(c,r);c.beginPath();c.moveTo(-r*.9,-r*.25);c.quadraticCurveTo(0,-r*.85,r*.9,-r*.2);c.quadraticCurveTo(r*.7,r*.65,0,r*.7);c.quadraticCurveTo(-r*.75,r*.6,-r*.9,-r*.25);c.fillStyle="#f08a4b";c.fill();c.beginPath();c.moveTo(-r*.9,-r*.25);c.quadraticCurveTo(0,-r*.85,r*.9,-r*.2);c.quadraticCurveTo(r*.4,-r*.35,0,-r*.32);c.quadraticCurveTo(-r*.5,-r*.35,-r*.9,-r*.25);c.fillStyle="#8a5a3b";c.fill();c.strokeStyle="#ffd9bd";c.lineWidth=r*.09;[-.45,0,.45].forEach(x=>{c.beginPath();c.moveTo(x*r,-r*.25);c.quadraticCurveTo(x*r+r*.15,r*.15,x*r,r*.55);c.stroke()});gloss(c,-r*.35,-r*.1,r*.3)},
+hamburg(c,r){shadow(c,r);ell(c,0,0,r*.92,r*.72,"#6d3b1e");ell(c,0,-r*.08,r*.85,r*.62,"#7d4726");c.beginPath();c.moveTo(-r*.8,-r*.15);c.quadraticCurveTo(0,r*.35,r*.8,-r*.15);c.quadraticCurveTo(r*.6,r*.5,0,r*.55);c.quadraticCurveTo(-r*.6,r*.5,-r*.8,-r*.15);c.fillStyle="#5a2d12";c.fill();gloss(c,-r*.35,-r*.35,r*.32);circ(c,r*.25,-r*.45,r*.16,"#2e7d32");circ(c,r*.38,-r*.38,r*.12,"#43a047")},
+ebi(c,r){shadow(c,r);[-.35,.35].forEach(x=>{c.save();c.translate(x*r,0);c.rotate(x*.5);c.beginPath();c.moveTo(0,-r*.85);c.quadraticCurveTo(r*.5,-r*.1,r*.3,r*.7);c.quadraticCurveTo(0,r*.85,-r*.3,r*.7);c.quadraticCurveTo(-r*.5,-r*.1,0,-r*.85);c.fillStyle="#e8a33d";c.fill();const g=rng(x>0?5:9);for(let i=0;i<22;i++)circ(c,(g()-.5)*r*.55,(g()-.5)*r*1.3,3,"#c97e1e");c.beginPath();c.moveTo(0,-r*.85);c.lineTo(-r*.3,-r*1.15);c.lineTo(0,-r*1.02);c.lineTo(r*.3,-r*1.15);c.closePath();c.fillStyle="#e2543e";c.fill();c.restore()})},
+korokke(c,r){shadow(c,r);[[-.4,.1],[.42,.05]].forEach(([x,y],i)=>{ell(c,x*r,y*r,r*.58,r*.72,"#d99a3c");ell(c,x*r-r*.12,y*r-r*.15,r*.42,r*.55,"#e8ae4e");const g=rng(20+i);for(let k=0;k<24;k++)circ(c,x*r+(g()-.5)*r*.9,y*r+(g()-.5)*r*1.15,2.6,"#b97a24")})},
+kinpira(c,r){shadow(c,r);ell(c,0,r*.15,r*.85,r*.6,"#f5e6cc");const g=rng(31);for(let i=0;i<34;i++){const x=(g()-.5)*r*1.4,y=(g()-.5)*r*.85;c.save();c.translate(x,y);c.rotate(g()*3);rr(c,-r*.3,-3,r*.6,6,3);c.fillStyle=g()>.45?"#e67e22":"#c9a86a";c.fill();c.restore()}for(let i=0;i<10;i++)circ(c,(g()-.5)*r*1.3,(g()-.5)*r*.8,2.4,"#fff")},
+hijiki(c,r){shadow(c,r);ell(c,0,r*.15,r*.85,r*.6,"#efe3d0");const g=rng(41);for(let i=0;i<40;i++){const x=(g()-.5)*r*1.4,y=(g()-.5)*r*.85;c.save();c.translate(x,y);c.rotate(g()*3);rr(c,-r*.24,-3.5,r*.48,7,3);c.fillStyle="#26221f";c.fill();c.restore()}for(let i=0;i<8;i++)ell(c,(g()-.5)*r*1.2,(g()-.5)*r*.7,r*.11,r*.08,"#e8d9a8");for(let i=0;i<6;i++)rr(c,(g()-.5)*r*1.2,(g()-.5)*r*.7,r*.16,5,2),c.fillStyle="#e67e22",c.fill()},
+spinach(c,r){shadow(c,r);for(let i=0;i<5;i++){c.save();c.rotate((i-2)*.32);ell(c,0,-r*.35,r*.24,r*.62,"#2e7d32");ell(c,0,-r*.4,r*.13,r*.5,"#43a047");rr(c,-3,r*.1,6,r*.55,3);c.fillStyle="#a9c46b";c.fill();c.restore()}ell(c,0,r*.55,r*.55,r*.2,"rgba(120,80,30,.35)")},
+carrot(c,r){shadow(c,r);[[-.42,.2],[.42,.2],[0,-.38]].forEach(([x,y])=>{c.fillStyle="#ef7d1a";for(let k=0;k<5;k++){const a=k/5*6.28-1.57;ell(c,x*r+Math.cos(a)*r*.3,y*r+Math.sin(a)*r*.3,r*.26,r*.26,"#ef7d1a")}circ(c,x*r,y*r,r*.3,"#f59b3c");circ(c,x*r,y*r,r*.14,"#ffd54f")})},
+edamame(c,r){shadow(c,r);[[-.45,.25,-.5],[.4,.3,.4],[0,-.4,.1]].forEach(([x,y,rot])=>{c.save();c.translate(x*r,y*r);c.rotate(rot);c.beginPath();c.moveTo(-r*.65,0);c.quadraticCurveTo(0,-r*.42,r*.65,0);c.quadraticCurveTo(0,r*.42,-r*.65,0);c.fillStyle="#66a832";c.fill();[-.35,0,.35].forEach(bx=>{circ(c,bx*r,0,r*.21,"#8bc34a");gloss(c,bx*r-r*.07,-r*.08,r*.07)});c.restore()})},
+corn(c,r){shadow(c,r);[[-.4,.15],[.42,.1]].forEach(([x,y])=>{rr(c,x*r-r*.34,y*r-r*.62,r*.68,r*1.24,r*.3);c.fillStyle="#f9c81e";c.fill();const g=rng(51);for(let i=0;i<5;i++)for(let j=0;j<8;j++)circ(c,x*r-r*.24+i*r*.12,y*r-r*.5+j*r*.14,r*.055,g()>.5?"#ffe066":"#f0b90b")})},
+pumpkin(c,r){shadow(c,r);[[-.42,.15],[.42,.1]].forEach(([x,y])=>{c.beginPath();c.moveTo(x*r-r*.5,y*r+r*.45);c.quadraticCurveTo(x*r-r*.55,y*r-r*.5,x*r,y*r-r*.55);c.quadraticCurveTo(x*r+r*.55,y*r-r*.5,x*r+r*.5,y*r+r*.45);c.quadraticCurveTo(x*r,y*r+r*.65,x*r-r*.5,y*r+r*.45);c.fillStyle="#2f5d33";c.fill();c.beginPath();c.moveTo(x*r-r*.42,y*r+r*.4);c.quadraticCurveTo(x*r-r*.45,y*r-r*.42,x*r,y*r-r*.46);c.quadraticCurveTo(x*r+r*.45,y*r-r*.42,x*r+r*.42,y*r+r*.4);c.quadraticCurveTo(x*r,y*r+r*.55,x*r-r*.42,y*r+r*.4);c.fillStyle="#f39c12";c.fill();gloss(c,x*r-r*.15,y*r-r*.15,r*.18)})},
+meatball(c,r){shadow(c,r);[[-.45,.2],[.45,.2],[0,-.38]].forEach(([x,y])=>{circ(c,x*r,y*r,r*.5,"#7a3b16");circ(c,x*r-r*.13,y*r-r*.15,r*.34,"#93501f");gloss(c,x*r-r*.18,y*r-r*.22,r*.14)});circ(c,0,-r*.75,r*.13,"#2e7d32")},
+gyoza(c,r){shadow(c,r);[[-.45,.25],[.45,.25],[0,-.4]].forEach(([x,y])=>{c.beginPath();c.moveTo(x*r-r*.55,y*r+r*.35);c.quadraticCurveTo(x*r,y*r-r*.75,x*r+r*.55,y*r+r*.35);c.quadraticCurveTo(x*r,y*r+r*.55,x*r-r*.55,y*r+r*.35);c.fillStyle="#f7e8c9";c.fill();c.strokeStyle="#dfc493";c.lineWidth=3;c.stroke();for(let k=0;k<5;k++){const px=x*r+(k-2)*r*.2;c.beginPath();c.moveTo(px,y*r-r*.32+Math.abs(k-2)*r*.1);c.lineTo(px+r*.08,y*r+r*.05);c.strokeStyle="#e8d3a8";c.stroke()}ell(c,x*r,y*r+r*.38,r*.5,r*.1,"rgba(190,120,40,.45)")})},
+shumai(c,r){shadow(c,r);[[-.45,.2],[.45,.2],[0,-.42]].forEach(([x,y])=>{c.beginPath();c.moveTo(x*r-r*.42,y*r+r*.45);c.lineTo(x*r-r*.34,y*r-r*.3);c.quadraticCurveTo(x*r,y*r-r*.55,x*r+r*.34,y*r-r*.3);c.lineTo(x*r+r*.42,y*r+r*.45);c.quadraticCurveTo(x*r,y*r+r*.6,x*r-r*.42,y*r+r*.45);c.fillStyle="#fdf3d8";c.fill();c.strokeStyle="#e5d0a0";c.lineWidth=3;c.stroke();ell(c,x*r,y*r-r*.34,r*.3,r*.16,"#f6c945");circ(c,x*r,y*r-r*.42,r*.13,"#7cb342")})},
+takuan(c,r){shadow(c,r);for(let i=0;i<4;i++){const x=(i-1.5)*r*.42;ell(c,x,r*.05,r*.34,r*.62,"#f7d117");ell(c,x-r*.06,-r*.08,r*.2,r*.42,"#ffe45e");c.strokeStyle="#e0b400";c.lineWidth=3;c.beginPath();c.ellipse(x,r*.05,r*.34,r*.62,0,0,7);c.stroke()}},
+umeboshi(c,r){shadow(c,r);[[-.4,.15],[.42,.1]].forEach(([x,y])=>{circ(c,x*r,y*r,r*.52,"#b71c1c");circ(c,x*r-r*.14,y*r-r*.16,r*.34,"#c62828");const g=rng(61);for(let i=0;i<14;i++)circ(c,x*r+(g()-.5)*r*.8,y*r+(g()-.5)*r*.8,3,"#8e1414");gloss(c,x*r-r*.2,y*r-r*.24,r*.15)})},
+strawberry(c,r){shadow(c,r);[[-.42,.1],[.42,.1]].forEach(([x,y])=>{c.beginPath();c.moveTo(x*r,y*r+r*.75);c.quadraticCurveTo(x*r-r*.62,y*r+r*.1,x*r-r*.45,y*r-r*.35);c.quadraticCurveTo(x*r,y*r-r*.6,x*r+r*.45,y*r-r*.35);c.quadraticCurveTo(x*r+r*.62,y*r+r*.1,x*r,y*r+r*.75);c.fillStyle="#e53935";c.fill();const g=rng(71);for(let i=0;i<16;i++)ell(c,x*r+(g()-.5)*r*.7,y*r+(g()-.4)*r*.8,2.6,4,"#ffd9a8");c.fillStyle="#2e7d32";for(let k=0;k<5;k++){const a=k/5*6.28;c.beginPath();c.moveTo(x*r,y*r-r*.42);c.lineTo(x*r+Math.cos(a)*r*.34,y*r-r*.42+Math.sin(a)*r*.14);c.lineTo(x*r+Math.cos(a+.7)*r*.16,y*r-r*.42+Math.sin(a+.7)*r*.08);c.fill()}gloss(c,x*r-r*.2,y*r-r*.05,r*.14)})},
+orange(c,r){shadow(c,r);[[-.42,.1],[.42,.1]].forEach(([x,y])=>{circ(c,x*r,y*r,r*.55,"#fb8c00");circ(c,x*r,y*r,r*.47,"#fff3e0");for(let k=0;k<8;k++){const a=k/8*6.28;c.beginPath();c.moveTo(x*r,y*r);c.arc(x*r,y*r,r*.42,a+.06,a+.72);c.closePath();c.fillStyle="#ffa726";c.fill()}})},
+};
+// ---------- scene ----------
+const BOXCOL={wood:["#8a5a2e","#a06a35","#6d4420"],black:["#2b2320","#3a302c","#171210"],red:["#a51f1f","#bc2a2a","#7d1515"],pink:["#e8a7b8","#f2bcc9","#cf8296"]};
+function drawScene(c,W,H,forCard){
+ const sx=W/720,sy=H/720;c.save();c.scale(sx,sy);
+ // cloth background
+ c.fillStyle="#f3e2c2";c.fillRect(0,0,720,720);
+ c.fillStyle="rgba(192,57,43,.14)";
+ for(let i=0;i<8;i++)for(let j=0;j<8;j++){if((i+j)%2===0)c.fillRect(i*90,j*90,90,90)}
+ const[bc,bl,bd]=BOXCOL[box];
+ // box shadow + body
+ rr(c,BOX.x+8,BOX.y+16,BOX.w,BOX.h,26);c.fillStyle="rgba(80,45,10,.35)";c.fill();
+ rr(c,BOX.x,BOX.y,BOX.w,BOX.h,26);c.fillStyle=bc;c.fill();
+ rr(c,BOX.x+10,BOX.y+10,BOX.w-20,BOX.h-20,20);c.fillStyle=bl;c.fill();
+ // compartments
+ [RICE,SIDE1,SIDE2].forEach(z=>{rr(c,z.x,z.y,z.w,z.h,14);c.fillStyle="#fdf6e3";c.fill();c.strokeStyle=bd;c.lineWidth=5;c.stroke()});
+ drawRice(c);
+ // lettuce dividers
+ drawLettuce(c,SIDE1);drawLettuce(c,SIDE2);
+ items.forEach((it,i)=>{c.save();c.translate(it.x,it.y);c.rotate(it.rot);const r=FBY[it.t].r*it.s;DRAW[it.t](c,r);c.restore();
+   if(i===sel&&!forCard){c.save();c.translate(it.x,it.y);c.rotate(it.rot);c.setLineDash([8,6]);c.strokeStyle="#c0392b";c.lineWidth=3;c.beginPath();c.arc(0,0,FBY[it.t].r*it.s*1.15,0,7);c.stroke();c.restore()}});
+ c.restore();
+}
+function drawLettuce(c,z){c.save();c.beginPath();rr(c,z.x+4,z.y+4,z.w-8,z.h-8,12);c.clip();
+ const g=rng(99);for(let i=0;i<42;i++){const x=z.x+g()*z.w,y=z.y+g()*z.h;ell(c,x,y,20+g()*16,10+g()*7,g()>.5?"rgba(124,179,66,.34)":"rgba(85,139,47,.30)")}c.restore()}
+function drawRice(c){
+ if(rice==="none"){c.fillStyle="#f7ecd2";rr(c,RICE.x+4,RICE.y+4,RICE.w-8,RICE.h-8,12);c.fill();return}
+ const base={white:"#fffdf4",brown:"#e8d3ae",sekhan:"#f3d9d2",takikomi:"#eed9b0"}[rice];
+ c.save();rr(c,RICE.x+4,RICE.y+4,RICE.w-8,RICE.h-8,12);c.clip();c.fillStyle=base;c.fillRect(RICE.x,RICE.y,RICE.w,RICE.h);
+ const g=rng(1234);
+ const grainC={white:["#ffffff","#f1e7cf"],brown:["#d9b57e","#c39a5b"],sekhan:["#fbe9e4","#eec4bb"],takikomi:["#f7e3ba","#e0bd7e"]}[rice];
+ for(let i=0;i<900;i++){const x=RICE.x+8+g()*(RICE.w-16),y=RICE.y+8+g()*(RICE.h-16);c.save();c.translate(x,y);c.rotate(g()*3);ell(c,0,0,7,3.2,grainC[g()>.5?0:1]);c.restore()}
+ if(rice==="sekhan")for(let i=0;i<46;i++)ell(c,RICE.x+14+g()*(RICE.w-28),RICE.y+14+g()*(RICE.h-28),6,4.4,"#a52a2a");
+ if(rice==="takikomi"){for(let i=0;i<40;i++)rr(c,RICE.x+12+g()*(RICE.w-24),RICE.y+12+g()*(RICE.h-24),9,5,2),c.fillStyle="#e67e22",c.fill();
+   for(let i=0;i<26;i++)circ(c,RICE.x+12+g()*(RICE.w-24),RICE.y+12+g()*(RICE.h-24),4,"#7cb342")}
+ // furikake sprinkle in center band
+ if(furi!=="none"){const fc={nori:["#1d3325","#f5e6c8"],ume:["#c2185b","#7cb342"],salmon:["#f08a4b","#e2543e"],egg:["#f6c945","#1d3325"]}[furi];
+  const cx=RICE.x+RICE.w/2,cy=RICE.y+RICE.h/2;
+  for(let i=0;i<260;i++){const a=g()*6.28,d=Math.sqrt(g());const x=cx+Math.cos(a)*d*RICE.w*.34,y=cy+Math.sin(a)*d*RICE.h*.3;
+   c.save();c.translate(x,y);c.rotate(g()*3);rr(c,-4,-2,8,4,2);c.fillStyle=fc[g()>.4?0:1];c.fill();c.restore()}}
+ c.restore();
+ if(rice==="white"&&furi==="none"){c.save();c.translate(RICE.x+RICE.w/2,RICE.y+RICE.h/2);DRAW.umeboshi(c,34);c.restore()}
+}
+// ---------- score ----------
+function computeScore(){
+ if(!items.length)return{total:0,color:0,fill:0,bal:0,msg:"Add some food to get your photogenic score!"};
+ const colors=new Set(items.map(i=>FBY[i.t].color));
+ if(rice!=="none")colors.add("white");
+ const color=Math.min(100,colors.size/7*100);
+ const area=items.reduce((a,i)=>a+Math.PI*Math.pow(FBY[i.t].r*i.s,2),0);
+ const sideArea=SIDE1.w*SIDE1.h+SIDE2.w*SIDE2.h;
+ const fill=Math.max(0,100-Math.abs(area/sideArea-.62)*150);
+ const quads=[0,0,0,0];
+ items.forEach(i=>{const q=(i.x>498?1:0)+(i.y>360?2:0);quads[q]++});
+ const mean=items.length/4,sd=Math.sqrt(quads.reduce((a,q)=>a+(q-mean)**2,0)/4);
+ const bal=Math.max(0,100-sd/Math.max(1,mean)*70);
+ const total=Math.round(color*.4+fill*.35+bal*.25);
+ const msg=total>=90?"🏆 Masterpiece! This bento belongs in a magazine!":total>=75?"✨ Gorgeous! Very photogenic!":total>=60?"😋 Looks tasty! A little more color?":total>=40?"🍱 Getting there — fill the gaps!":"🌱 A humble start. Add more variety!";
+ return{total,color:Math.round(color),fill:Math.round(fill),bal:Math.round(bal),msg};
+}
+function render(){
+ drawScene(ctx,720,720,false);
+ const s=computeScore();
+ document.getElementById("scoreNum").textContent=items.length?s.total:"–";
+ document.getElementById("scoreMsg").textContent=s.msg;
+ [["mColor",s.color],["mFill",s.fill],["mBal",s.bal]].forEach(([id,v])=>{document.getElementById(id).style.width=v+"%";document.getElementById(id+"V").textContent=items.length?v:""});
+ updateShare();
+}
+// ---------- share ----------
+function encodeState(){
+ const data={r:rice,f:furi,b:box,i:items.map(i=>[FOODS.findIndex(f=>f.id===i.t),Math.round(i.x),Math.round(i.y),Math.round(i.rot*100)/100,Math.round(i.s*100)/100])};
+ return btoa(unescape(encodeURIComponent(JSON.stringify(data)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function decodeState(h){
+ try{const j=JSON.parse(decodeURIComponent(escape(atob(h.replace(/-/g,"+").replace(/_/g,"/")))));
+  rice=j.r||"white";furi=j.f||"none";box=j.b||"wood";
+  items=(j.i||[]).filter(a=>FOODS[a[0]]).map(a=>({t:FOODS[a[0]].id,x:a[1],y:a[2],rot:a[3]||0,s:a[4]||1}));
+  document.getElementById("riceSel").value=rice;document.getElementById("furiSel").value=furi;document.getElementById("boxSel").value=box;
+  return true}catch(e){return false}
+}
+function shareLink(){return SHARE_BASE+"#"+encodeState()}
+function updateShare(){document.getElementById("shareUrl").value=items.length?shareLink():""}
+// ---------- palette ----------
+const pal=document.getElementById("palette");
+FOODS.forEach(f=>{
+ const b=document.createElement("button");b.className="foodBtn";b.title=f.name+" ("+f.jp+")";
+ const pc=document.createElement("canvas");pc.width=pc.height=96;
+ const pctx=pc.getContext("2d");pctx.translate(48,48);DRAW[f.id](pctx,36);
+ b.appendChild(pc);
+ const sp=document.createElement("span");sp.textContent=f.name;b.appendChild(sp);
+ b.onclick=()=>addFood(f.id);
+ pal.appendChild(b);
+});
+function addFood(id,x,y){
+ const zone=Math.random()>.5?SIDE1:SIDE2;
+ const it={t:id,x:x??(zone.x+60+Math.random()*(zone.w-120)),y:y??(zone.y+55+Math.random()*(zone.h-110)),rot:(Math.random()-.5)*.5,s:1};
+ items.push(it);sel=items.length-1;finished=false;sndPlace();render();
+}
+// ---------- pointer drag ----------
+let drag=null;
+function pos(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*720,y:(e.clientY-r.top)/r.height*720}}
+cv.addEventListener("pointerdown",e=>{
+ const p=pos(e);
+ for(let i=items.length-1;i>=0;i--){const it=items[i];if(Math.hypot(p.x-it.x,p.y-it.y)<FBY[it.t].r*it.s*1.1){sel=i;drag={i,dx:p.x-it.x,dy:p.y-it.y,moved:false};cv.setPointerCapture(e.pointerId);render();return}}
+ sel=-1;render();
+});
+cv.addEventListener("pointermove",e=>{if(!drag)return;const p=pos(e);const it=items[drag.i];
+ it.x=Math.max(BOX.x+30,Math.min(BOX.x+BOX.w-30,p.x-drag.dx));
+ it.y=Math.max(BOX.y+30,Math.min(BOX.y+BOX.h-30,p.y-drag.dy));drag.moved=true;render()});
+cv.addEventListener("pointerup",()=>{if(drag&&drag.moved)sndPlace();drag=null});
+// ---------- controls ----------
+const $=id=>document.getElementById(id);
+$("riceSel").onchange=e=>{rice=e.target.value;sndPop();render()};
+$("furiSel").onchange=e=>{furi=e.target.value;sndPop();render()};
+$("boxSel").onchange=e=>{box=e.target.value;sndPop();render()};
+function withSel(fn){return()=>{if(sel<0||!items[sel]){toast("Select an item first!");return}fn(items[sel]);sndPop();render()}}
+$("rotL").onclick=withSel(it=>it.rot-=.26);
+$("rotR").onclick=withSel(it=>it.rot+=.26);
+$("bigger").onclick=withSel(it=>it.s=Math.min(1.8,it.s*1.15));
+$("smaller").onclick=withSel(it=>it.s=Math.max(.45,it.s/1.15));
+$("dup").onclick=withSel(it=>{items.push({...it,x:it.x+36,y:it.y+36});sel=items.length-1});
+$("del").onclick=()=>{if(sel<0)return;items.splice(sel,1);sel=-1;sndPop();render()};
+$("clear").onclick=()=>{items=[];sel=-1;finished=false;sndPop();render();toast("Cleared! A fresh box awaits 🍱")};
+$("soundBtn").onclick=e=>{soundOn=!soundOn;e.target.textContent=soundOn?"🔊 Sound ON":"🔇 Sound OFF";if(soundOn)sndPop()};
+$("random").onclick=()=>{
+ items=[];sel=-1;
+ const pool=[...FOODS].sort(()=>Math.random()-.5);
+ const mains=pool.slice(0,3),sides=pool.slice(3,9);
+ const spots1=[[430,180],[565,180],[498,290]],spots2=[[430,450],[565,450],[498,545]];
+ mains.forEach((f,i)=>items.push({t:f.id,x:spots1[i][0]+(Math.random()-.5)*30,y:spots1[i][1]+(Math.random()-.5)*24,rot:(Math.random()-.5)*.6,s:.95+Math.random()*.2}));
+ sides.forEach((f,i)=>{const sp=i<3?spots2[i]:[405+(i-3)*95,610];items.push({t:f.id,x:sp[0]+(Math.random()-.5)*26,y:sp[1]+(Math.random()-.5)*20,rot:(Math.random()-.5)*.6,s:.8+Math.random()*.25})});
+ rice=["white","brown","sekhan","takikomi"][Math.floor(Math.random()*4)];
+ furi=["none","nori","ume","salmon","egg"][Math.floor(Math.random()*5)];
+ box=["wood","black","red","pink"][Math.floor(Math.random()*4)];
+ $("riceSel").value=rice;$("furiSel").value=furi;$("boxSel").value=box;
+ finished=false;sndFanfare();render();toast("🎲 A random bento appeared!");
+};
+$("finish").onclick=()=>{
+ if(!items.length){toast("Pack something first!");return}
+ finished=true;sel=-1;render();sndFanfare();
+ const s=computeScore();toast("🎉 Score "+s.total+"! "+s.msg);
+};
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2600)}
+$("copyUrl").onclick=async()=>{if(!items.length){toast("Pack something first!");return}
+ try{await navigator.clipboard.writeText(shareLink());toast("🔗 Share link copied!")}catch(e){$("shareUrl").select();document.execCommand("copy");toast("🔗 Share link copied!")}};
+$("shareX").onclick=()=>{const s=computeScore();
+ const text="I packed a bento and scored "+s.total+"! 🍱 Can you beat it? #BentoBuilder";
+ window.open("https://twitter.com/intent/tweet?text="+encodeURIComponent(text)+"&url="+encodeURIComponent(shareLink()),"_blank")};
+$("savePng").onclick=()=>{
+ const c=document.createElement("canvas");c.width=1080;c.height=1350;const g=c.getContext("2d");
+ g.fillStyle="#fdf3e3";g.fillRect(0,0,1080,1350);
+ g.fillStyle="rgba(192,57,43,.12)";for(let i=0;i<12;i++)for(let j=0;j<15;j++)if((i+j)%2===0)g.fillRect(i*90,j*90,90,90);
+ g.fillStyle="#8a3b12";g.font="64px 'Yuji Syuku',serif";g.textAlign="center";
+ g.fillText("🍱 Bento Builder",540,96);
+ const tmp=document.createElement("canvas");tmp.width=tmp.height=720;
+ drawScene(tmp.getContext("2d"),720,720,true);
+ g.drawImage(tmp,60,130,960,960);
+ const s=computeScore();
+ g.fillStyle="#c0392b";g.font="bold 72px 'Kaisei Tokumin',serif";
+ g.fillText("Score "+s.total,540,1180);
+ g.fillStyle="#8a6a4a";g.font="34px 'Kaisei Tokumin',serif";
+ g.fillText(s.msg.replace(/[^\x00-\x7F]/g,"").trim()||"My bento!",540,1240);
+ g.font="28px 'Kaisei Tokumin',serif";g.fillText("kurimob-cmd.github.io/BentoBuilder",540,1300);
+ const a=document.createElement("a");a.download="my-bento.png";a.href=c.toDataURL("image/png");a.click();
+ sndFanfare();toast("📷 Card saved!");
+};
+// ---------- init ----------
+if(location.hash.length>1&&decodeState(location.hash.slice(1))){
+ render();toast("🍱 A friend's bento! Score "+computeScore().total+" — can you beat it?");
+}else{
+ // starter bento so first view looks delicious
+ [["karaage",440,185],["tamagoyaki",565,180],["broccoli",500,295],["tomato",425,460],["wiener",565,455],["edamame",500,555],["carrot",600,545]].forEach(([t,x,y])=>items.push({t,x,y,rot:0,s:1}));
+ render();
+}
+window.__bento={get items(){return items},addFood,computeScore,encodeState,decodeState,shareLink,render,
+ setState(s){items=s.items;rice=s.rice;furi=s.furi;box=s.box;render()}};
+</script>
+</body>
+</html>
