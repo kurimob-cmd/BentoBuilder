@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Bento Builder — Pack Your Perfect Lunch Box | 弁当ビルダー</title>
 <meta name="description" content="Drag and drop 24 Japanese side dishes into a bento box, get a photogenic score, and share your creation. Free, no signup, in your browser.">
 <meta property="og:title" content="Bento Builder — Pack Your Perfect Lunch Box">
@@ -18,17 +18,17 @@
 body{margin:0;font-family:'Kaisei Tokumin',serif;background:linear-gradient(160deg,#fdf3e3,#f7e3c3 60%,#f2d5a7);color:#4a3220;min-height:100vh}
 header{text-align:center;padding:14px 8px 4px}
 h1{font-family:'Yuji Syuku',serif;font-size:34px;margin:0;color:#8a3b12;letter-spacing:2px}
-.sub{font-size:13px;color:#8a6a4a;margin-top:2px}
+.sub{font-size:13px;color:#75552f;margin-top:2px}
 main{max-width:760px;margin:0 auto;padding:8px 10px 20px}
 #stageWrap{position:relative;width:min(94vw,560px);margin:6px auto}
 canvas#stage{width:100%;display:block;border-radius:18px;box-shadow:0 10px 30px rgba(90,50,10,.35);touch-action:none;background:#7a4a21}
 .panel{background:rgba(255,252,245,.92);border:2px solid #e3c491;border-radius:14px;padding:10px;margin:10px auto;width:min(94vw,560px)}
 .panel h2{font-size:15px;margin:0 0 8px;color:#8a3b12}
-#palette{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+#palette{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
 .foodBtn{border:2px solid #e8d3ac;background:#fff;border-radius:10px;padding:4px 2px;cursor:pointer;font-family:inherit}
 .foodBtn:active{transform:scale(.94)}
 .foodBtn canvas{width:100%;display:block;pointer-events:none}
-.foodBtn span{font-size:9px;display:block;line-height:1.1;color:#6a4a2a;pointer-events:none}
+.foodBtn span{font-size:11.5px;display:block;line-height:1.2;color:#6a4a2a;pointer-events:none}
 .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 button.act,select{font-family:inherit;font-size:14px;padding:8px 12px;border-radius:10px;border:2px solid #c98d4b;background:#fff7e8;color:#6a3d12;cursor:pointer}
 button.act:active{transform:scale(.96)}
@@ -36,16 +36,24 @@ button.primary{background:#c0392b;border-color:#922b21;color:#fff;font-weight:70
 button:disabled{opacity:.4}
 #scoreBox{text-align:center;font-size:15px}
 #scoreNum{font-size:44px;font-weight:700;color:#c0392b;line-height:1}
-#scoreMsg{color:#8a6a4a;font-size:13px;margin-top:2px}
+#scoreMsg{color:#75552f;font-size:13px;margin-top:2px}
 .meter{height:10px;background:#eee0c8;border-radius:5px;overflow:hidden;margin:4px 0}
 .meter i{display:block;height:100%;background:linear-gradient(90deg,#e67e22,#c0392b);width:0;transition:width .4s}
-.meterLbl{font-size:11px;color:#8a6a4a;display:flex;justify-content:space-between}
-#shareUrl{width:100%;font-size:11px;padding:6px;border:1px solid #d8bd8d;border-radius:8px;margin-top:6px}
-footer{text-align:center;font-size:12px;color:#8a6a4a;padding:10px 8px 26px;line-height:2}
-footer a{color:#a85b1e}
+.meterLbl{font-size:12px;color:#75552f;display:flex;justify-content:space-between}
+#shareUrl{width:100%;font-size:12.5px;padding:6px;border:1px solid #d8bd8d;border-radius:8px;margin-top:6px}
+footer{text-align:center;font-size:12.5px;color:#75552f;padding:10px 8px 26px;line-height:2}
+footer a{color:#8f4a14}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(80px);background:#4a3220;color:#fff;padding:10px 18px;border-radius:24px;font-size:14px;transition:transform .3s;z-index:9;pointer-events:none;max-width:92vw;text-align:center}
 #toast.show{transform:translateX(-50%) translateY(0)}
-.hint{font-size:12px;color:#8a6a4a;text-align:center;margin:4px 0}
+.hint{font-size:12px;color:#75552f;text-align:center;margin:4px 0}
+
+:focus-visible{outline:3px solid #c0392b;outline-offset:2px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+button.act,select{min-height:44px}
+select{font-size:16px}
+.foodBtn{min-height:44px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+#shareUrl{min-height:44px}
 </style>
 </head>
 <body>
@@ -54,10 +62,10 @@ footer a{color:#a85b1e}
 <div class="sub">Pack your perfect Japanese lunch box — drag, drop, score!</div>
 </header>
 <main>
-<div id="stageWrap"><canvas id="stage" width="720" height="720"></canvas></div>
+<div id="stageWrap"><canvas id="stage" width="720" height="720" role="img" aria-label="Your bento box. Drag food to arrange it."></canvas></div>
 <div class="hint">Tap a food to add it · drag to move · tap to select, then rotate / resize</div>
 
-<div class="panel" id="scoreBox">
+<div class="panel" id="scoreBox" aria-live="polite">
 <div id="scoreNum">–</div>
 <div id="scoreMsg">Add some food to get your photogenic score!</div>
 <div class="meterLbl"><span>🎨 Color balance</span><span id="mColorV"></span></div><div class="meter"><i id="mColor"></i></div>
@@ -68,21 +76,21 @@ footer a{color:#a85b1e}
 <div class="panel">
 <h2>🍙 Rice &amp; furikake</h2>
 <div class="row">
-<select id="riceSel">
+<label class="sr-only" for="riceSel">Rice</label><select id="riceSel">
 <option value="white">White rice</option>
 <option value="brown">Brown rice</option>
 <option value="sekhan">Sekihan (red bean)</option>
 <option value="takikomi">Takikomi mixed</option>
 <option value="none">No rice</option>
 </select>
-<select id="furiSel">
+<label class="sr-only" for="furiSel">Furikake</label><select id="furiSel">
 <option value="none">No furikake</option>
 <option value="nori">Nori sesame</option>
 <option value="ume">Ume shiso</option>
 <option value="salmon">Salmon flakes</option>
 <option value="egg">Egg furikake</option>
 </select>
-<select id="boxSel">
+<label class="sr-only" for="boxSel">Box</label><select id="boxSel">
 <option value="wood">Wooden box</option>
 <option value="black">Black lacquer</option>
 <option value="red">Red lacquer</option>
@@ -113,14 +121,14 @@ footer a{color:#a85b1e}
 <button class="act primary" id="finish">🎉 Finish &amp; score!</button>
 <button class="act" id="random">🎲 Random bento</button>
 <button class="act" id="clear">🧹 Clear</button>
-<button class="act" id="soundBtn">🔊 Sound ON</button>
+<button class="act" id="soundBtn" aria-pressed="true">🔊 Sound ON</button>
 </div>
 <div class="row" style="margin-top:8px">
 <button class="act" id="savePng">📷 Save card PNG</button>
 <button class="act" id="copyUrl">🔗 Copy share link</button>
 <button class="act" id="shareX">𝕏 Share</button>
 </div>
-<input id="shareUrl" readonly placeholder="Your share link will appear here">
+<input id="shareUrl" readonly aria-label="Share URL" placeholder="Your share link will appear here">
 </div>
 </main>
 <footer>
@@ -138,7 +146,7 @@ footer a{color:#a85b1e}
 <a href="https://kurimob-cmd.github.io/TaiyakiClicker/">Taiyaki Clicker</a>
 </div>
 </footer>
-<div id="toast"></div>
+<div id="toast" aria-live="polite"></div>
 <script>
 "use strict";
 const SHARE_BASE=(/(^|\.)itch\.(io|zone)$/.test(location.hostname))?"https://kurimob-cmd.github.io/BentoBuilder/":location.origin+location.pathname;
@@ -305,7 +313,7 @@ function updateShare(){document.getElementById("shareUrl").value=items.length?sh
 const pal=document.getElementById("palette");
 FOODS.forEach(f=>{
  const b=document.createElement("button");b.className="foodBtn";b.title=f.name+" ("+f.jp+")";
- const pc=document.createElement("canvas");pc.width=pc.height=96;
+ const pc=document.createElement("canvas");pc.width=pc.height=96;pc.setAttribute("aria-hidden","true");
  const pctx=pc.getContext("2d");pctx.translate(48,48);DRAW[f.id](pctx,36);
  b.appendChild(pc);
  const sp=document.createElement("span");sp.textContent=f.name;b.appendChild(sp);
@@ -342,7 +350,7 @@ $("smaller").onclick=withSel(it=>it.s=Math.max(.45,it.s/1.15));
 $("dup").onclick=withSel(it=>{items.push({...it,x:it.x+36,y:it.y+36});sel=items.length-1});
 $("del").onclick=()=>{if(sel<0)return;items.splice(sel,1);sel=-1;sndPop();render()};
 $("clear").onclick=()=>{items=[];sel=-1;finished=false;sndPop();render();toast("Cleared! A fresh box awaits 🍱")};
-$("soundBtn").onclick=e=>{soundOn=!soundOn;e.target.textContent=soundOn?"🔊 Sound ON":"🔇 Sound OFF";if(soundOn)sndPop()};
+$("soundBtn").onclick=e=>{soundOn=!soundOn;e.target.textContent=soundOn?"🔊 Sound ON":"🔇 Sound OFF";e.target.setAttribute("aria-pressed",soundOn);if(soundOn)sndPop()};
 $("random").onclick=()=>{
  items=[];sel=-1;
  const pool=[...FOODS].sort(()=>Math.random()-.5);
